@@ -1,3 +1,4 @@
+
 trigger:
 - main
 
@@ -17,20 +18,22 @@ stages:
     steps:
 
     - task: UseDotNet@2
+      displayName: 'Install .NET 10 SDK'
       inputs:
         packageType: 'sdk'
         version: '10.x'
 
-    - script: dotnet restore EmployeeAPI/EmployeeAPI.csproj
+    - script: dotnet restore EmployeeApi/EmployeeApi.csproj
       displayName: 'Restore'
 
-    - script: dotnet build EmployeeAPI/EmployeeAPI.csproj --configuration $(buildConfiguration) --no-restore
+    - script: dotnet build EmployeeApi/EmployeeApi.csproj --configuration $(buildConfiguration) --no-restore
       displayName: 'Build'
 
-    - script: dotnet publish EmployeeAPI/EmployeeAPI.csproj -c Release -o $(Build.ArtifactStagingDirectory)
+    - script: dotnet publish EmployeeApi/EmployeeApi.csproj --configuration $(buildConfiguration) --no-build -o $(Build.ArtifactStagingDirectory)
       displayName: 'Publish'
 
     - task: PublishBuildArtifacts@1
+      displayName: 'Publish Build Artifact'
       inputs:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)'
         ArtifactName: 'drop'
@@ -40,11 +43,14 @@ stages:
 # STAGE 2 - DEPLOY
 - stage: Deploy
   displayName: 'Deploy Stage'
+  dependsOn: Build
+  condition: succeeded()
   jobs:
   - job: DeployJob
     steps:
 
     - task: DownloadBuildArtifacts@1
+      displayName: 'Download Build Artifact'
       inputs:
         buildType: 'current'
         downloadType: 'single'
@@ -52,8 +58,9 @@ stages:
         downloadPath: '$(System.ArtifactsDirectory)'
 
     - task: AzureWebApp@1
+      displayName: 'Deploy to Suhani Web App'
       inputs:
         azureSubscription: 'EmployeeManagementConnection'
         appType: 'webApp'
-        appName: 'suhaniWebApp'
-        package: '$(System.ArtifactsDirectory)/drop'
+        appName: 'suhaniwebapp'
+        package: '$(System.ArtifactsDirectory)/drop/**/*.zip'
