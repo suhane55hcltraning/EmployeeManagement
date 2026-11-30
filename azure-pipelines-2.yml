@@ -1,0 +1,67 @@
+trigger:
+- main
+
+pool:
+  name: Default
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+
+# STAGE 1 - BUILD
+- stage: Build
+  displayName: 'Build Stage'
+  jobs:
+  - job: BuildJob
+    steps:
+
+    - task: UseDotNet@2
+      displayName: 'Install .NET SDK'
+      inputs:
+        packageType: 'sdk'
+        version: '10.x'
+
+    - script: dotnet restore EmployeeAPI.csproj
+      displayName: 'Restore'
+      workingDirectory: '$(Build.SourcesDirectory)/EmployeeAPI'
+
+    - script: dotnet build EmployeeAPI.csproj --configuration $(buildConfiguration) --no-restore
+      displayName: 'Build'
+      workingDirectory: '$(Build.SourcesDirectory)/EmployeeAPI'
+
+    - script: dotnet publish EmployeeAPI.csproj -c Release -o $(Build.ArtifactStagingDirectory)
+      displayName: 'Publish'
+      workingDirectory: '$(Build.SourcesDirectory)/EmployeeAPI'
+
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publish Build Artifacts'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
+
+
+# STAGE 2 - DEPLOY
+- stage: Deploy
+  displayName: 'Deploy Stage'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: DeployJob
+    steps:
+
+    - task: DownloadBuildArtifacts@1
+      inputs:
+        buildType: 'current'
+        downloadType: 'single'
+        artifactName: 'drop'
+        downloadPath: '$(System.ArtifactsDirectory)'
+
+    - task: AzureWebApp@1
+      displayName: 'Deploy Employee API'
+      inputs:
+        azureSubscription: 'EmployeeManagementConnection'
+        appType: 'webApp'
+        appName: 'suhaneWebApp'
+        package: '$(System.ArtifactsDirectory)/drop'
