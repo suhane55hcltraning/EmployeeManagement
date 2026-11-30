@@ -55,5 +55,5 @@ stages:
       inputs:
         azureSubscription: 'EmployeeManagementConnection'
         appType: 'webApp'
-        appName: 'suhaneWebApp'
+        appName: 'SuhaneWebApp'
         package: '$(System.ArtifactsDirectory)/drop'
