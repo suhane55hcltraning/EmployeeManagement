@@ -63,4 +63,4 @@ stages:
         azureSubscription: 'EmployeeManagementConnection'
         appType: 'webApp'
         appName: 'suhaniwebapp'
-        package: '$(System.ArtifactsDirectory)/drop/**/*.zip'
+        package: '$(System.ArtifactsDirectory)/drop'
